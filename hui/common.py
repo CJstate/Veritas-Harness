@@ -19,7 +19,7 @@ Role = Literal["system", "user", "assistant", "tool"]
 
 
 class HuiError(Exception):
-    """Base class for every error HUI raises on purpose."""
+    """Base class for every error Veritas-Harness raises on purpose."""
 
 
 class ProviderError(HuiError):

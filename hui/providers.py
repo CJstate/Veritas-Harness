@@ -6,7 +6,7 @@ Three concrete adapters, all implemented on top of the standard library:
   (DeepSeek, OpenAI, GLM, Qwen, Kimi, vLLM, Ollama, …).
 * :class:`AnthropicProvider` — the Messages API with its own streaming protocol.
 * :class:`ScriptedProvider` — a deterministic, offline provider used by the test
-  suite and by ``hui demo``. It is also the backbone of replay: a recorded run
+  suite and by ``veritas demo``. It is also the backbone of replay: a recorded run
   is just a scripted provider that reads events back from disk.
 """
 

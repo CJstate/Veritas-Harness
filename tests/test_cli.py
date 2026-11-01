@@ -96,11 +96,11 @@ def test_demo_runs_offline_and_writes_the_file(tmp_path, capsys):
     code = cli.main(["demo", "--dir", str(demo_dir), "--session-dir", str(tmp_path / "s")])
     out = capsys.readouterr().out
     assert code == 0
-    assert (demo_dir / "hello_hui.py").exists()
-    assert "hello from HUI" in (demo_dir / "hello_hui.py").read_text(encoding="utf-8")
+    assert (demo_dir / "hello_veritas.py").exists()
+    assert "hello from Veritas" in (demo_dir / "hello_veritas.py").read_text(encoding="utf-8")
     assert "Demo done" in out
     assert "[ok] run_command" in out
-    assert "hello from HUI" in out  # the command really printed it
+    assert "hello from Veritas" in out  # the command really printed it
 
 
 def test_replay_command_verifies_a_good_recording(tmp_path, capsys):
@@ -161,7 +161,7 @@ def test_repl_exits_on_eof(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr("builtins.input", lambda prompt="": (_ for _ in ()).throw(EOFError()))
     assert cli.main(["--session-dir", str(tmp_path / "s"), "-C", str(tmp_path)]) == 0
     out = capsys.readouterr().out
-    assert "HUI harness" in out
+    assert "Veritas-Harness" in out
     assert "workspace:" in out
 
 

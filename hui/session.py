@@ -1,4 +1,4 @@
-"""Append-only session log — the substrate for ``hui replay``.
+"""Append-only session log — the substrate for ``veritas replay``.
 
 Every session is a JSONL file. Each line is one event, and each event carries
 the hash of the previous line, so the log is tamper-evident: rewriting history

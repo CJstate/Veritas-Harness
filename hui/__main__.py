@@ -1,4 +1,4 @@
-"""``python -m hui`` runs the same CLI as the ``hui`` console script."""
+"""Run the Veritas-Harness CLI with ``python -m hui``."""
 
 from hui.cli import main
 

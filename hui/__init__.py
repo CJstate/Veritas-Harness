@@ -1,4 +1,4 @@
-"""HUI harness — a zero-dependency, replayable coding-agent harness."""
+"""Veritas-Harness — a zero-dependency, replayable coding-agent harness."""
 
 from hui.common import (
     Message,

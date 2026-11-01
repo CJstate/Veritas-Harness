@@ -1,4 +1,4 @@
-"""Command line interface: ``hui run``, ``hui demo``, ``hui replay``, and a REPL."""
+"""Command line interface: ``veritas run``, ``veritas demo``, ``veritas replay``."""
 
 from __future__ import annotations
 
@@ -11,8 +11,9 @@ from pathlib import Path
 from typing import Any
 
 from hui import __version__
-from hui.common import Message, ProviderError, TextDelta, ToolCall, Usage
+from hui.common import Message, ProviderError, TextDelta, ToolCall, ToolError, Usage
 from hui.loop import DEFAULT_MAX_STEPS, DEFAULT_MAX_TOKENS, Agent, AgentResult
+from hui.mcp import close_mcp, load_mcp_tools
 from hui.policy import DANGER, MODES, WORKSPACE_WRITE, policy_from_env
 from hui.providers import (
     PRESETS,
@@ -24,10 +25,14 @@ from hui.replay import list_script, replay_session
 from hui.session import Session
 from hui.tools import ToolContext, default_registry
 
-DEFAULT_SESSION_DIR = Path(os.environ.get("HUI_SESSION_DIR") or (Path.home() / ".hui" / "sessions"))
+DEFAULT_SESSION_DIR = Path(
+    os.environ.get("VERITAS_SESSION_DIR")
+    or os.environ.get("HUI_SESSION_DIR")
+    or (Path.home() / ".veritas" / "sessions")
+)
 
 BANNER = f"""\
-HUI harness {__version__} — a small, dependency-free coding agent.
+Veritas-Harness {__version__} — a dependency-free, replayable coding agent.
 /tools  list tools      /mode   show or set the permission mode
 /cost   token usage     /session  where this conversation is recorded
 /compact  drop old steps from the working transcript
@@ -56,13 +61,16 @@ def build_parser() -> argparse.ArgumentParser:
     with_mode.add_argument(
         "--mode", choices=MODES, default=None, help="permission mode (default: workspace-write)"
     )
+    with_mode.add_argument(
+        "--mcp-config", default=None, help="path to an MCP mcpServers JSON config"
+    )
 
     parser = argparse.ArgumentParser(
-        prog="hui",
-        description="HUI harness — a replayable coding agent.",
+        prog="veritas",
+        description="Veritas-Harness — a replayable, tamper-evident coding agent.",
         parents=[with_mode],
     )
-    parser.add_argument("--version", action="version", version=f"hui-harness {__version__}")
+    parser.add_argument("--version", action="version", version=f"Veritas-Harness {__version__}")
 
     sub = parser.add_subparsers(dest="command")
 
@@ -78,7 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--json", action="store_true", help="print a machine-readable summary")
 
     demo = sub.add_parser("demo", help="offline demo (no API key needed)", parents=[common])
-    demo.add_argument("--dir", default=None, help="demo workspace (default: ./.hui-demo)")
+    demo.add_argument("--dir", default=None, help="demo workspace (default: ./.veritas-demo)")
 
     replay = sub.add_parser(
         "replay", help="re-execute a recorded session and verify it", parents=[common]
@@ -111,15 +119,33 @@ def _make_agent(args: argparse.Namespace, *, session: Session | None, echo: bool
                 sys.stdout.write(event.text)
                 sys.stdout.flush()
 
-    return Agent(
+    registry = default_registry()
+    auto_mcp = next(
+        (
+            candidate
+            for candidate in (
+                Path.cwd() / "mcp_config.json",
+                workspace / "mcp_config.json",
+            )
+            if candidate.is_file()
+        ),
+        None,
+    )
+    mcp_config = args.mcp_config or auto_mcp
+    clients: list[Any] = []
+    if mcp_config:
+        registry, clients = load_mcp_tools(mcp_config, registry)
+    agent = Agent(
         provider,
-        registry=default_registry(),
+        registry=registry,
         context=ToolContext(workspace=workspace, policy=policy),
         session=session,
         max_steps=getattr(args, "max_steps", DEFAULT_MAX_STEPS),
         max_tokens=getattr(args, "max_tokens", DEFAULT_MAX_TOKENS),
         on_event=on_event,
     )
+    agent.mcp_clients = clients
+    return agent
 
 
 def _provider_overrides(args: argparse.Namespace) -> dict[str, Any]:
@@ -137,7 +163,7 @@ def _provider_overrides(args: argparse.Namespace) -> dict[str, Any]:
 def cmd_run(args: argparse.Namespace) -> int:
     prompt = args.prompt_opt or args.prompt
     if not prompt:
-        print("hui run: a prompt is required (positional or -p)", file=sys.stderr)
+        print("veritas run: a prompt is required (positional or -p)", file=sys.stderr)
         return 2
     path = session_path(Path(args.session_dir), None)
     session = Session.create(path, {"workspace": str(Path(args.workspace or Path.cwd()).resolve())})
@@ -147,6 +173,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     except ProviderError as exc:
         print(f"\nprovider error: {exc}", file=sys.stderr)
         return 3
+    finally:
+        close_mcp(agent)
     if not args.quiet:
         sys.stdout.write("\n" if result.final_text() else "")
     if args.json:
@@ -159,25 +187,38 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def cmd_demo(args: argparse.Namespace) -> int:
-    workspace = Path(args.dir or Path.cwd() / ".hui-demo").resolve()
+    workspace = Path(args.dir or Path.cwd() / ".veritas-demo").resolve()
     workspace.mkdir(parents=True, exist_ok=True)
     python = sys.executable or "python"
-    shell_python = f'& "{python}" hello_hui.py' if os.name == "nt" else f'"{python}" hello_hui.py'
+    shell_python = (
+        f'& "{python}" hello_veritas.py' if os.name == "nt" else f'"{python}" hello_veritas.py'
+    )
     script = [
         [
             ready(
                 "todo_write",
-                {"todos": [{"content": "write hello_hui.py", "status": "in_progress"}]},
+                {"todos": [{"content": "write hello_veritas.py", "status": "in_progress"}]},
             )
         ],
-        [ready("write_file", {"path": "hello_hui.py", "content": 'print("hello from HUI")\n'})],
+        [
+            ready(
+                "write_file",
+                {"path": "hello_veritas.py", "content": 'print("hello from Veritas")\n'},
+            )
+        ],
         [ready("run_command", {"command": shell_python})],
         [
             ready(
-                "todo_write", {"todos": [{"content": "write hello_hui.py", "status": "completed"}]}
+                "todo_write",
+                {"todos": [{"content": "write hello_veritas.py", "status": "completed"}]},
             )
         ],
-        [TextDelta("Demo done. Those tool outputs are real: HUI wrote and ran hello_hui.py here.")],
+        [
+            TextDelta(
+                "Demo done. Those tool outputs are real: "
+                "Veritas wrote and ran hello_veritas.py here."
+            )
+        ],
     ]
     provider = ScriptedProvider(script)
     session = Session.create(
@@ -192,7 +233,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
         session=session,
         on_event=None,
     )
-    result = agent.run("Run the offline HUI demo.")
+    result = agent.run("Run the offline Veritas-Harness demo.")
     print(f"workspace: {workspace}")
     for step in result.steps:
         for outcome in step.outcomes:
@@ -215,6 +256,10 @@ def cmd_replay(args: argparse.Namespace) -> int:
 
         print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
     else:
+        if not report.ok:
+            print(
+                "\033[31m[ERROR] REPLAY MISMATCH DETECTED! The session log is not authentic.\033[0m"
+            )
         print(report.render())
     return 0 if report.ok else 1
 
@@ -250,61 +295,63 @@ def repl(args: argparse.Namespace) -> int:
     total = Usage()
     print(BANNER)
     print(f"workspace: {workspace}\nmode: {agent.context.policy.mode}\nsession: {path}\n")
-    while True:
-        try:
-            line = input("hui> ").strip()
-        except (EOFError, KeyboardInterrupt):
-            print()
-            break
-        if not line:
-            continue
-        if line.startswith("/"):
-            command, _, rest = line.partition(" ")
-            if command in {"/exit", "/quit", "/q"}:
+    try:
+        while True:
+            try:
+                line = input("veritas> ").strip()
+            except (EOFError, KeyboardInterrupt):
+                print()
                 break
-            if command == "/help":
-                print(BANNER)
+            if not line:
                 continue
-            if command == "/tools":
-                for tool in agent.registry:
-                    print(f"  {tool.name:<12} {tool.description}")
+            if line.startswith("/"):
+                command, _, rest = line.partition(" ")
+                if command in {"/exit", "/quit", "/q"}:
+                    break
+                if command == "/help":
+                    print(BANNER)
+                    continue
+                if command == "/tools":
+                    for tool in agent.registry:
+                        print(f"  {tool.name:<12} {tool.description}")
+                    continue
+                if command == "/mode":
+                    if rest.strip():
+                        try:
+                            agent.context.policy = policy_from_env(workspace, rest.strip())
+                        except Exception as exc:
+                            print(f"  {exc}")
+                            continue
+                    print(f"  mode: {agent.context.policy.mode}")
+                    continue
+                if command == "/cost":
+                    billed = f"prompt={total.prompt_tokens} completion={total.completion_tokens}"
+                    print(f"  tokens: {billed} total={total.total_tokens}")
+                    continue
+                if command == "/session":
+                    print(f"  {path}")
+                    continue
+                if command == "/compact":
+                    history = history[-2:]
+                    print(f"  transcript compacted to {len(history)} message(s)")
+                    continue
+                print(f"  unknown command {command}; /help lists them")
                 continue
-            if command == "/mode":
-                if rest.strip():
-                    mode = rest.strip()
-                    try:
-                        agent.context.policy = policy_from_env(workspace, mode)
-                    except Exception as exc:
-                        print(f"  {exc}")
-                        continue
-                print(f"  mode: {agent.context.policy.mode}")
+            try:
+                result = agent.run(line, messages=history)
+            except ProviderError as exc:
+                print(f"provider error: {exc}")
                 continue
-            if command == "/cost":
-                billed = f"prompt={total.prompt_tokens} completion={total.completion_tokens}"
-                print(f"  tokens: {billed} total={total.total_tokens}")
+            except KeyboardInterrupt:
+                print("\ninterrupted")
                 continue
-            if command == "/session":
-                print(f"  {path}")
-                continue
-            if command == "/compact":
-                history = history[-2:]
-                print(f"  transcript compacted to {len(history)} message(s)")
-                continue
-            print(f"  unknown command {command}; /help lists them")
-            continue
-        try:
-            result = agent.run(line, messages=history)
-        except ProviderError as exc:
-            print(f"provider error: {exc}")
-            continue
-        except KeyboardInterrupt:
-            print("\ninterrupted")
-            continue
-        history = result.messages
-        total = total + result.usage
-        if not args.quiet and result.final_text():
-            sys.stdout.write("\n")
-        print(f"[{_summary_line(result)}]")
+            history = result.messages
+            total = total + result.usage
+            if not args.quiet and result.final_text():
+                sys.stdout.write("\n")
+            print(f"[{_summary_line(result)}]")
+    finally:
+        close_mcp(agent)
     print(f"session: {path}")
     return 0
 
@@ -351,6 +398,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         return repl(args)
     except FileNotFoundError as exc:
         print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except ToolError as exc:
+        print(f"MCP error: {exc}", file=sys.stderr)
         return 2
     except ProviderError as exc:
         print(f"provider error: {exc}", file=sys.stderr)

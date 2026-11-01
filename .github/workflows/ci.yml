@@ -61,10 +61,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m hui demo --dir .hui-demo --session-dir .sessions
+          python -m veritas demo --dir .veritas-demo --session-dir .sessions
           session="$(ls .sessions/*.jsonl | head -n 1)"
-          python -m hui replay "$session" -C .hui-demo
-          python -m hui replay "$session" --list --json > /dev/null
+          python -m veritas replay "$session" -C .veritas-demo
+          python -m veritas replay "$session" --list --json > /dev/null
 
   package:
     name: build and install the wheel
@@ -80,5 +80,5 @@ jobs:
       - name: the installed console script works outside the source tree
         working-directory: ${{ runner.temp }}
         run: |
-          hui --version
-          python -c "import hui; print(hui.__version__)"
+          veritas --version
+          python -c "import veritas; print(veritas.__version__)"

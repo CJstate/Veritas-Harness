@@ -1,6 +1,6 @@
 """Encoding- and newline-safe text I/O.
 
-This is the part of HUI that refuses to fall over on a real developer machine.
+This is the part of Veritas-Harness that refuses to fall over on a real developer machine.
 A file written by a Chinese Windows editor is GBK, a file exported from CI is
 UTF-8 with a BOM, and a checkout on Windows has CRLF endings. A coding agent
 that crashes on any of those is useless, so every read goes through

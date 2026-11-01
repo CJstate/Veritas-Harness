@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "hui-harness"
+name = "Veritas-Harness"
 version = "0.1.1"
-description = "HUI harness — a zero-dependency, replayable coding-agent harness"
+description = "Veritas-Harness — a zero-dependency, tamper-evident, replayable coding-agent harness"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -26,13 +26,13 @@ classifiers = [
 dependencies = []
 
 [project.scripts]
-hui = "hui.cli:main"
+veritas = "hui.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["hui"]
+packages = ["hui", "veritas"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

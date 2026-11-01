@@ -55,6 +55,7 @@ class ReplayReport:
     stop_reason: str = ""
     final_text: str = ""
     executed: bool = True
+    integrity_error: str | None = None
 
     @property
     def mismatches(self) -> list[ReplayStep]:
@@ -62,7 +63,7 @@ class ReplayReport:
 
     @property
     def ok(self) -> bool:
-        return not self.mismatches
+        return self.integrity_error is None and not self.mismatches
 
     def render(self) -> str:
         lines = [
@@ -70,6 +71,10 @@ class ReplayReport:
             f"{len(self.steps)} tool call(s)"
         ]
         lines.extend(step.render() for step in self.steps)
+        if self.integrity_error:
+            lines.append(
+                f"REPLAY MISMATCH - tamper-evident log verification failed: {self.integrity_error}"
+            )
         if not self.executed:
             lines.append("(listing only: tools were not re-executed)")
             return "\n".join(lines)
@@ -92,6 +97,7 @@ class ReplayReport:
             "turns": self.turns,
             "executed": self.executed,
             "ok": self.ok,
+            "integrity_error": self.integrity_error,
             "stop_reason": self.stop_reason,
             "steps": [
                 {
@@ -167,6 +173,14 @@ def replay_session(
 ) -> ReplayReport:
     """Re-run a recorded session's tools and verify the recorded hashes."""
     session = load_session(source)
+    chain_ok, integrity_error = session.verify()
+    if not chain_ok:
+        return ReplayReport(
+            session_id=session.id,
+            turns=0,
+            integrity_error=integrity_error,
+            executed=False,
+        )
     turns = session.script()
     expected: list[dict[str, Any]] = [call for turn in turns for call in turn["calls"]]
 

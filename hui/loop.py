@@ -42,7 +42,7 @@ DEFAULT_MAX_STEPS = 24
 DEFAULT_MAX_TOKENS = 120_000
 DEFAULT_MAX_OUTPUT = 20_000
 DEFAULT_SYSTEM = """\
-You are HUI, a coding agent working inside {workspace}.
+You are Veritas, a coding agent working inside {workspace}.
 
 How you work:
 - Look before you touch: read a file, or search with grep_files / glob_files, before editing it.
@@ -294,7 +294,7 @@ class Agent:
         if not dropped:
             return history
         note = Message.system(
-            f"[hui] compacted {len(dropped)} earlier step(s) to stay inside the token budget."
+            f"[veritas] compacted {len(dropped)} earlier step(s) to stay inside the token budget."
         )
         self._record(note)
         kept = [message for group in groups[keep_from:] for message in group]
