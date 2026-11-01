@@ -11,6 +11,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from hui import __version__
 from hui.common import ToolError
 from hui.tools import Tool, ToolRegistry
 
@@ -50,7 +51,7 @@ class MCPClient:
                 {
                     "protocolVersion": "2025-06-18",
                     "capabilities": {},
-                    "clientInfo": {"name": "Veritas-Harness", "version": "0.1.1"},
+                    "clientInfo": {"name": "Veritas-Harness", "version": __version__},
                 },
             )
             self._send({"jsonrpc": "2.0", "method": "notifications/initialized"})
