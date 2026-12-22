@@ -43,6 +43,18 @@ def test_records_everything_and_reloads(tmp_path):
     assert summary["stop_reason"] == "end_turn"
 
 
+def test_verify_rejects_empty_or_non_start_logs(tmp_path):
+    empty = tmp_path / "empty.jsonl"
+    empty.write_text("", encoding="utf-8")
+    assert Session.load(empty).verify() == (False, "session log is empty (missing start event)")
+
+    no_start = tmp_path / "no-start.jsonl"
+    no_start.write_text(SessionEvent.chain(0, "note", {"text": "x"}, GENESIS).to_line() + "\n")
+    ok, problem = Session.load(no_start).verify()
+    assert ok is False
+    assert "not a start event" in problem
+
+
 def test_unknown_kind_is_refused(tmp_path):
     session = Session.create(tmp_path / "s.jsonl")
     with pytest.raises(ValueError, match="unknown session event kind"):

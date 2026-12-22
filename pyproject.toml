@@ -4,35 +4,63 @@ build-backend = "hatchling.build"
 
 [project]
 name = "Veritas-Harness"
-version = "0.1.2"
+version = "0.2.0"
 description = "Veritas-Harness — a zero-dependency, tamper-evident, replayable coding-agent harness"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "CJstate", email = "142857225+CJstate@users.noreply.github.com" }]
-keywords = ["ai-agents", "llm", "coding-agent", "harness", "replay"]
+keywords = [
+  "ai-agents",
+  "llm",
+  "coding-agent",
+  "agent-harness",
+  "replay",
+  "tamper-evident",
+  "audit-log",
+  "mcp",
+  "zero-dependencies",
+]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 4 - Beta",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Security",
   "Topic :: Software Development :: Libraries",
+  "Topic :: System :: Logging",
+  "Typing :: Typed",
 ]
 dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "build>=1.2"]
+
+[project.urls]
+Homepage = "https://cjstate.github.io/Veritas-Harness/"
+Repository = "https://github.com/CJstate/Veritas-Harness"
+Issues = "https://github.com/CJstate/Veritas-Harness/issues"
+Changelog = "https://github.com/CJstate/Veritas-Harness/blob/main/CHANGELOG.md"
+Documentation = "https://cjstate.github.io/Veritas-Harness/"
 
 [project.scripts]
 veritas = "hui.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6", "build>=1.2"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["hui", "veritas"]
+
+[tool.hatch.build.targets.sdist]
+include = ["hui", "veritas", "tests", "README.md", "LICENSE", "pyproject.toml", "demo_tamper.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -21,7 +21,7 @@ from hui.providers import (
     build_provider,
     config_from_env,
 )
-from hui.replay import list_script, replay_session
+from hui.replay import VerificationReport, list_script, replay_session, verify_session
 from hui.session import Session
 from hui.tools import ToolContext, default_registry
 
@@ -83,6 +83,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--api-key", default=None)
     run.add_argument("--max-steps", type=int, default=DEFAULT_MAX_STEPS)
     run.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
+    run.add_argument("--session", default=None, help="write this run to a specific session path")
     run.add_argument("--json", action="store_true", help="print a machine-readable summary")
 
     demo = sub.add_parser("demo", help="offline demo (no API key needed)", parents=[common])
@@ -99,6 +100,14 @@ def build_parser() -> argparse.ArgumentParser:
     replay.add_argument(
         "--mode", choices=MODES, default=None, help="mode used while replaying (default: danger)"
     )
+
+    verify = sub.add_parser(
+        "verify",
+        help="verify a session's hash chain without re-running tools",
+        parents=[common],
+    )
+    verify.add_argument("session", help="path to a .jsonl session file")
+    verify.add_argument("--json", action="store_true", help="print a machine-readable report")
 
     sessions = sub.add_parser("sessions", help="list recorded sessions", parents=[common])
     sessions.add_argument("-n", type=int, default=20, help="how many to show")
@@ -165,7 +174,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     if not prompt:
         print("veritas run: a prompt is required (positional or -p)", file=sys.stderr)
         return 2
-    path = session_path(Path(args.session_dir), None)
+    path = session_path(Path(args.session_dir), args.session)
     session = Session.create(path, {"workspace": str(Path(args.workspace or Path.cwd()).resolve())})
     agent = _make_agent(args, session=session, echo=not args.quiet)
     try:
@@ -260,6 +269,17 @@ def cmd_replay(args: argparse.Namespace) -> int:
             print(
                 "\033[31m[ERROR] REPLAY MISMATCH DETECTED! The session log is not authentic.\033[0m"
             )
+        print(report.render())
+    return 0 if report.ok else 1
+
+
+def cmd_verify(args: argparse.Namespace) -> int:
+    report: VerificationReport = verify_session(args.session)
+    if args.json:
+        import json
+
+        print(json.dumps(report.to_dict(), indent=2, sort_keys=True))
+    else:
         print(report.render())
     return 0 if report.ok else 1
 
@@ -393,6 +413,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_demo(args)
         if args.command == "replay":
             return cmd_replay(args)
+        if args.command == "verify":
+            return cmd_verify(args)
         if args.command == "sessions":
             return cmd_sessions(args)
         return repl(args)

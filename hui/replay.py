@@ -32,6 +32,93 @@ from hui.tools import ToolRegistry, default_registry
 
 
 @dataclass(slots=True)
+class VerificationReport:
+    """Integrity verdict for a session log, without re-executing any tool."""
+
+    session_id: str
+    path: str
+    events: int
+    ok: bool
+    error: str | None = None
+    head_hash: str | None = None
+    messages: int = 0
+    tool_calls: int = 0
+    stop_reason: str = ""
+
+    def render(self) -> str:
+        lines = [
+            f"session {self.session_id}: {self.events} event(s), "
+            f"{self.tool_calls} tool call(s), {self.messages} message(s)"
+        ]
+        if self.ok:
+            head = (self.head_hash or "-")[:16]
+            lines.append(
+                f"VERIFIED — hash chain intact (head={head}, stop={self.stop_reason or 'unknown'})"
+            )
+        else:
+            lines.append(
+                f"INVALID — tamper-evident log verification failed: {self.error or 'unknown error'}"
+            )
+        return "\n".join(lines)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "session_id": self.session_id,
+            "path": self.path,
+            "events": self.events,
+            "messages": self.messages,
+            "tool_calls": self.tool_calls,
+            "stop_reason": self.stop_reason,
+            "head_hash": self.head_hash,
+            "ok": self.ok,
+            "error": self.error,
+        }
+
+
+def verify_session(source: str | Path | Session) -> VerificationReport:
+    """Verify a session's hash chain and return a structured report.
+
+    This performs no tool execution and needs no workspace, so it is safe to run
+    in CI or on an evidence archive before deciding whether to replay it.
+    """
+    path = source.path if isinstance(source, Session) else Path(source)
+    try:
+        session = load_session(source)
+    except FileNotFoundError:
+        raise
+    except (ValueError, KeyError, TypeError) as exc:
+        return VerificationReport(
+            session_id=path.stem,
+            path=str(path),
+            events=0,
+            ok=False,
+            error=f"unreadable session log: {exc}",
+        )
+    try:
+        ok, error = session.verify()
+        summary = session.summary()
+        return VerificationReport(
+            session_id=session.id,
+            path=str(path),
+            events=len(session),
+            ok=ok,
+            error=error,
+            head_hash=session.events[-1].hash if session.events else None,
+            messages=int(summary["messages"]),
+            tool_calls=int(summary["tool_calls"]),
+            stop_reason=str(summary["stop_reason"] or ""),
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        return VerificationReport(
+            session_id=path.stem,
+            path=str(path),
+            events=0,
+            ok=False,
+            error=f"unreadable session log: {exc}",
+        )
+
+
+@dataclass(slots=True)
 class ReplayStep:
     index: int
     name: str

@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use Veritas-Harness in academic work, please cite it as below."
+title: "Veritas-Harness: a zero-dependency, tamper-evident, replayable coding-agent harness"
+type: software
+authors:
+  - name: "CJstate"
+repository-code: "https://github.com/CJstate/Veritas-Harness"
+url: "https://cjstate.github.io/Veritas-Harness/"
+license: MIT
+version: "0.2.0"
+date-released: "2026-12-22"
+keywords:
+  - ai-agents
+  - reproducibility
+  - tamper-evident
+  - agent-harness
+  - mcp
+preferred-citation:
+  type: software
+  title: "Veritas-Harness"
+  authors:
+    - name: "CJstate"
+  repository-code: "https://github.com/CJstate/Veritas-Harness"
+  version: "0.2.0"
+  license: MIT

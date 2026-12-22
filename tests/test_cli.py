@@ -127,6 +127,75 @@ def test_replay_command_exits_one_on_mismatch(tmp_path, capsys):
     assert "REPLAY MISMATCH" in capsys.readouterr().out
 
 
+def test_run_with_explicit_session_path(tmp_path, capsys, monkeypatch):
+    from hui.providers import ScriptedProvider as SP
+
+    target = tmp_path / "nested" / "custom.jsonl"
+    monkeypatch.setattr(cli, "build_provider", lambda config: SP.text("ok"))
+    code = cli.main(["run", "hi", "--quiet", "--session", str(target)])
+    assert code == 0
+    assert target.exists()
+    assert str(target) in capsys.readouterr().out
+
+
+def test_verify_command_accepts_an_intact_session_json(tmp_path, capsys):
+    import json
+
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    (workspace / "data.txt").write_text("alpha\n", encoding="utf-8")
+    path = record_session(tmp_path, workspace)
+
+    code = cli.main(["verify", str(path), "--json"])
+    payload = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert payload["ok"] is True
+    assert payload["error"] is None
+    assert payload["tool_calls"] == 1
+    assert payload["head_hash"]
+
+
+def test_verify_command_exits_one_on_a_tampered_chain(tmp_path, capsys):
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    (workspace / "data.txt").write_text("alpha\n", encoding="utf-8")
+    path = record_session(tmp_path, workspace)
+    path.write_text(path.read_text(encoding="utf-8").replace("alpha", "omega"), encoding="utf-8")
+
+    code = cli.main(["verify", str(path)])
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "INVALID" in out
+    assert "does not match its hash" in out
+
+
+def test_verify_command_rejects_an_empty_log(tmp_path, capsys):
+    path = tmp_path / "empty.jsonl"
+    path.write_text("", encoding="utf-8")
+    code = cli.main(["verify", str(path), "--json"])
+    import json
+
+    payload = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert payload["ok"] is False
+    assert "empty" in payload["error"]
+
+
+def test_verify_command_rejects_malformed_jsonl(tmp_path, capsys):
+    path = tmp_path / "broken.jsonl"
+    path.write_text("{not json\n", encoding="utf-8")
+    code = cli.main(["verify", str(path)])
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "unreadable session log" in out
+
+
+def test_verify_command_missing_file_is_a_usage_error(tmp_path, capsys):
+    code = cli.main(["verify", str(tmp_path / "missing.jsonl")])
+    assert code == 2
+    assert "error:" in capsys.readouterr().err
+
+
 def test_replay_list_shows_the_plan(tmp_path, capsys):
     workspace = tmp_path / "ws"
     workspace.mkdir()

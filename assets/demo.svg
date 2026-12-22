@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 560" width="1180" height="560" role="img" aria-labelledby="title desc">
+  <title id="title">Veritas-Harness terminal demo</title>
+  <desc id="desc">Recorded offline demo showing a session being verified and replayed byte-for-byte.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#111827"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#020617" flood-opacity="0.45"/>
+    </filter>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    </style>
+  </defs>
+
+  <rect width="1180" height="560" rx="22" fill="url(#bg)"/>
+  <rect x="0.5" y="0.5" width="1179" height="559" rx="21.5" fill="none" stroke="#334155"/>
+
+  <rect x="0" y="0" width="1180" height="52" rx="22" fill="#0f172a"/>
+  <rect x="0" y="30" width="1180" height="22" fill="#0f172a"/>
+  <circle cx="28" cy="26" r="6" fill="#fb7185"/>
+  <circle cx="50" cy="26" r="6" fill="#fbbf24"/>
+  <circle cx="72" cy="26" r="6" fill="#34d399"/>
+  <text x="102" y="31" class="mono" fill="#94a3b8" font-size="14">veritas — offline demo · recorded 2026-12-22</text>
+  <text x="1110" y="31" class="mono" fill="#475569" font-size="13">zsh</text>
+
+  <rect x="1" y="53" width="1178" height="60" fill="#0b1220" fill-opacity="0.35"/>
+  <g class="mono" font-size="16">
+    <text x="32" y="96" fill="#5eead4">$ veritas demo</text>
+    <text x="32" y="128" fill="#94a3b8">workspace: ./.veritas-demo</text>
+    <text x="32" y="158" fill="#cbd5e1">  <tspan fill="#4ade80">[ok]</tspan> todo_write   <tspan fill="#64748b">(0 ms)</tspan></text>
+    <text x="32" y="186" fill="#cbd5e1">  <tspan fill="#4ade80">[ok]</tspan> write_file   <tspan fill="#64748b">(5 ms)</tspan></text>
+    <text x="32" y="214" fill="#cbd5e1">  <tspan fill="#4ade80">[ok]</tspan> run_command  <tspan fill="#64748b">(622 ms)</tspan></text>
+    <text x="74" y="240" fill="#64748b">exit_code=0</text>
+    <text x="74" y="266" fill="#a5f3fc">hello from Veritas</text>
+    <text x="32" y="294" fill="#cbd5e1">  <tspan fill="#4ade80">[ok]</tspan> todo_write   <tspan fill="#64748b">(0 ms)</tspan></text>
+
+    <text x="32" y="342" fill="#5eead4">$ veritas verify .sessions/session-20261222-194429.jsonl</text>
+    <text x="32" y="370" fill="#94a3b8">session sess_61350f57faff36fc: 13 event(s), 4 tool call(s), 10 message(s)</text>
+    <text x="32" y="398" fill="#86efac">VERIFIED — hash chain intact (head=6456c71884f61538, stop=end_turn)</text>
+
+    <text x="32" y="446" fill="#5eead4">$ veritas replay .sessions/session-20261222-194429.jsonl -C .veritas-demo</text>
+    <text x="32" y="474" fill="#94a3b8">session sess_61350f57faff36fc: 5 recorded assistant turn(s), 4 tool call(s)</text>
+    <text x="32" y="500" fill="#cbd5e1">ok     0 todo_write   recorded=<tspan fill="#67e8f9">314515bed601</tspan> replayed=<tspan fill="#67e8f9">314515bed601</tspan></text>
+    <text x="32" y="524" fill="#cbd5e1">ok     1 write_file   recorded=<tspan fill="#67e8f9">e524c58da2f6</tspan> replayed=<tspan fill="#67e8f9">e524c58da2f6</tspan></text>
+    <text x="32" y="548" fill="#86efac">REPLAY OK — every tool result reproduced its recorded hash</text>
+  </g>
+</svg>

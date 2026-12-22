@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veritas-Harness — prove what your AI agent did</title>
+<meta name="description" content="A zero-dependency agent harness with hash-chained session logs and byte-level offline tool replay. Python 3.10+, stdlib only.">
+<meta property="og:title" content="Veritas-Harness — replayable, tamper-evident AI agent harness">
+<meta property="og:description" content="Record a hash-chained proof of what your coding agent did. Verify and replay the tool side offline, byte-for-byte. Zero runtime dependencies.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cjstate.github.io/Veritas-Harness/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root {
+    --bg: #07111f;
+    --bg-2: #0b1728;
+    --panel: #0e1b2e;
+    --panel-2: #111f36;
+    --line: rgba(148, 163, 184, 0.18);
+    --line-strong: rgba(148, 163, 184, 0.3);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --teal: #5eead4;
+    --cyan: #67e8f9;
+    --indigo: #a5b4fc;
+    --green: #4ade80;
+    --red: #fb7185;
+    --amber: #fbbf24;
+    --radius: 18px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(900px 520px at 85% -5%, rgba(45, 212, 191, 0.14), transparent 65%),
+      radial-gradient(720px 500px at 8% 12%, rgba(129, 140, 248, 0.12), transparent 62%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--teal); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre, .mono { font-family: var(--mono); }
+  .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    padding: 22px 0; border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 11px; color: #f8fafc; font-weight: 750; letter-spacing: -0.02em; }
+  .brand:hover { text-decoration: none; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(135deg, rgba(94,234,212,.18), rgba(165,180,252,.2)); border: 1px solid rgba(94,234,212,.4); }
+  .brand-mark svg { width: 20px; height: 20px; }
+  .nav-links { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+  .nav-links a { color: var(--muted); font-size: 14px; font-weight: 550; }
+  .nav-links a:hover { color: #f8fafc; text-decoration: none; }
+  .nav-cta { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line-strong); color: #f8fafc !important; background: rgba(15, 23, 42, .65); }
+
+  .hero { display: grid; grid-template-columns: 1.06fr .94fr; gap: 48px; align-items: center; padding: 76px 0 60px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 9px; padding: 6px 13px; border-radius: 999px; border: 1px solid rgba(94,234,212,.35); background: rgba(15,118,110,.2); color: #99f6e4; font-size: 12px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+  .eyebrow span.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 12px rgba(94,234,212,.8); }
+  h1 { margin: 22px 0 18px; font-size: clamp(40px, 5.7vw, 68px); line-height: 1.02; letter-spacing: -0.045em; color: #f8fafc; font-weight: 800; }
+  h1 em { font-style: normal; background: linear-gradient(100deg, var(--teal), var(--cyan) 55%, var(--indigo)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 18px; color: #cbd5e1; max-width: 590px; margin: 0 0 26px; }
+  .lead strong { color: #f8fafc; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px; border-radius: 12px; font-weight: 700; font-size: 15px; border: 1px solid transparent; transition: transform .15s ease, border-color .15s ease, background .15s ease; }
+  .btn:hover { text-decoration: none; transform: translateY(-1px); }
+  .btn-primary { background: linear-gradient(135deg, #2dd4bf, #38bdf8); color: #06202a; box-shadow: 0 12px 32px rgba(45, 212, 191, .18); }
+  .btn-ghost { color: #e2e8f0; border-color: var(--line-strong); background: rgba(15, 23, 42, .55); }
+  .chips { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 24px; }
+  .chip { padding: 6px 11px; border-radius: 9px; border: 1px solid var(--line); background: rgba(15, 23, 42, .55); color: #cbd5e1; font-size: 12.5px; font-weight: 600; }
+  .chip.teal { color: #99f6e4; border-color: rgba(94,234,212,.28); }
+  .chip.indigo { color: #c7d2fe; border-color: rgba(165,180,252,.28); }
+
+  .terminal { border-radius: var(--radius); border: 1px solid var(--line-strong); background: #08111f; box-shadow: 0 30px 80px rgba(2, 6, 23, .55); overflow: hidden; }
+  .term-bar { display: flex; align-items: center; gap: 8px; padding: 13px 16px; background: #0f1b2d; border-bottom: 1px solid var(--line); }
+  .term-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .term-title { margin-left: 8px; color: var(--dim); font: 12px var(--mono); }
+  .term-body { padding: 19px 20px 22px; font: 13.5px/1.72 var(--mono); overflow-x: auto; }
+  .term-body .cmd { color: var(--teal); }
+  .term-body .ok { color: var(--green); }
+  .term-body .dim { color: var(--dim); }
+  .term-body .cy { color: var(--cyan); }
+  .term-body .vi { color: #c7d2fe; }
+  .term-body .bad { color: var(--red); }
+  .term-body .gap { height: 10px; }
+  .term-badge { display: inline-block; margin-top: 14px; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(74,222,128,.35); background: rgba(5,46,22,.5); color: #86efac; font: 11.5px var(--mono); }
+
+  .section { padding: 58px 0; }
+  .section-head { margin-bottom: 28px; }
+  .kicker { color: var(--teal); font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px; }
+  h2 { margin: 0 0 10px; color: #f8fafc; font-size: clamp(27px, 3.4vw, 38px); line-height: 1.15; letter-spacing: -0.03em; }
+  .section-head p { margin: 0; color: var(--muted); max-width: 680px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 15px; background: linear-gradient(180deg, rgba(17,31,54,.8), rgba(11,23,40,.72)); padding: 22px; }
+  .card h3 { margin: 0 0 8px; color: #f1f5f9; font-size: 17px; letter-spacing: -0.01em; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .icon { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 14px; background: rgba(45, 212, 191, .1); border: 1px solid rgba(94, 234, 212, .26); color: var(--teal); font-size: 18px; }
+  .icon.indigo { background: rgba(129, 140, 248, .12); border-color: rgba(165, 180, 252, .3); color: var(--indigo); }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; }
+  .code-card { border: 1px solid var(--line); border-radius: 15px; overflow: hidden; background: #08111f; min-width: 0; }
+  .code-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 15px; background: #0f1b2d; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12.5px; font-weight: 650; }
+  .copy { cursor: pointer; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); border-radius: 8px; padding: 5px 9px; font: 600 11.5px var(--sans); }
+  .copy:hover { color: #f8fafc; border-color: var(--teal); }
+  pre { margin: 0; padding: 17px 17px 19px; overflow-x: auto; color: #dbeafe; font: 13.5px/1.7 var(--mono); }
+  pre .c { color: var(--dim); }
+  pre .g { color: var(--teal); }
+  pre .y { color: #fde68a; }
+
+  .steps { counter-reset: step; display: grid; gap: 13px; }
+  .step { position: relative; padding: 18px 20px 18px 58px; border: 1px solid var(--line); border-radius: 14px; background: rgba(11, 23, 40, .72); color: var(--muted); }
+  .step::before { counter-increment: step; content: counter(step); position: absolute; left: 17px; top: 17px; width: 27px; height: 27px; border-radius: 9px; display: grid; place-items: center; background: rgba(45, 212, 191, .12); border: 1px solid rgba(94, 234, 212, .3); color: var(--teal); font: 700 12.5px var(--mono); }
+  .step strong { color: #f1f5f9; display: block; margin-bottom: 2px; }
+  .step code { color: #99f6e4; font-size: 13px; }
+
+  .callout { display: flex; gap: 14px; align-items: flex-start; padding: 18px 20px; border-radius: 14px; border: 1px solid rgba(251, 191, 36, .28); background: rgba(120, 53, 15, .14); color: #fde68a; }
+  .callout p { margin: 0; color: #e8d6a8; font-size: 14px; }
+  .callout strong { color: #fef3c7; }
+
+  .links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .link-card { display: block; padding: 16px 17px; border-radius: 13px; border: 1px solid var(--line); background: rgba(11, 23, 40, .7); color: #e2e8f0; }
+  .link-card:hover { text-decoration: none; border-color: rgba(94, 234, 212, .45); background: rgba(17, 31, 54, .9); }
+  .link-card b { display: block; margin-bottom: 3px; color: #f8fafc; font-size: 14.5px; }
+  .link-card span { color: var(--dim); font-size: 13px; }
+
+  footer { margin-top: 30px; padding: 28px 0 44px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13.5px; display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
+  footer a { color: var(--muted); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; transition: .2s ease; padding: 8px 13px; border-radius: 10px; border: 1px solid rgba(94,234,212,.4); background: #0f172a; color: #99f6e4; font-size: 13px; z-index: 20; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 34px; padding: 52px 0 42px; }
+    .grid-3, .links { grid-template-columns: 1fr 1fr; }
+    .split { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 620px) {
+    .wrap { width: min(100% - 28px, 1120px); }
+    .nav { padding: 16px 0; }
+    .nav-links { gap: 12px; }
+    .nav-links a:not(.nav-cta) { display: none; }
+    .grid-3, .grid-2, .links { grid-template-columns: 1fr; }
+    .section { padding: 42px 0; }
+    .lead { font-size: 16.5px; }
+    .term-body { font-size: 12px; padding: 15px; }
+    .chip { font-size: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav" aria-label="Main navigation">
+    <a class="brand" href="./" aria-label="Veritas-Harness home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.4-2.8 8.4-7 10-4.2-1.6-7-5.6-7-10V6l7-3z"/><path d="M8.7 12.2l2.1 2.1 4.5-4.6"/></svg>
+      </span>
+      <span>Veritas-Harness</span>
+    </a>
+    <div class="nav-links">
+      <a href="#features">Why</a>
+      <a href="#quickstart">Quickstart</a>
+      <a href="#how">How it works</a>
+      <a href="#docs">Docs</a>
+      <a class="nav-cta" href="https://github.com/CJstate/Veritas-Harness" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> Zero-dependency agent harness</div>
+        <h1>Prove what your agent did. <em>Replay it byte-for-byte.</em></h1>
+        <p class="lead"><strong>Veritas-Harness</strong> records an append-only, hash-chained proof of every model turn and tool result — then re-executes the tool side offline, with no model and no network, to verify it.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#quickstart">Run the 30-second demo</a>
+          <a class="btn btn-ghost" href="https://github.com/CJstate/Veritas-Harness" target="_blank" rel="noopener">View source on GitHub</a>
+        </div>
+        <div class="chips" aria-label="Highlights">
+          <span class="chip teal">0 runtime dependencies</span>
+          <span class="chip">SHA-256 hash chain</span>
+          <span class="chip indigo">Byte-level replay</span>
+          <span class="chip">Python 3.10+</span>
+          <span class="chip">MCP stdio</span>
+        </div>
+      </div>
+
+      <div class="terminal" aria-label="Veritas-Harness terminal example">
+        <div class="term-bar">
+          <span class="term-dot" style="background:#fb7185"></span>
+          <span class="term-dot" style="background:#fbbf24"></span>
+          <span class="term-dot" style="background:#34d399"></span>
+          <span class="term-title">veritas — offline demo · recorded 2026-12-22</span>
+        </div>
+        <div class="term-body">
+          <div><span class="cmd">$ veritas demo</span></div>
+          <div class="dim">workspace: ./.veritas-demo</div>
+          <div>&nbsp; <span class="ok">[ok]</span> todo_write <span class="dim">(0 ms)</span></div>
+          <div>&nbsp; <span class="ok">[ok]</span> write_file <span class="dim">(5 ms)</span></div>
+          <div>&nbsp; <span class="ok">[ok]</span> run_command <span class="dim">(622 ms)</span></div>
+          <div class="dim">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;exit_code=0</div>
+          <div class="cy">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hello from Veritas</div>
+          <div>&nbsp; <span class="ok">[ok]</span> todo_write <span class="dim">(0 ms)</span></div>
+          <div class="gap"></div>
+          <div><span class="cmd">$ veritas verify .sessions/session.jsonl</span></div>
+          <div class="dim">13 event(s), 4 tool call(s), 10 message(s)</div>
+          <div class="ok">VERIFIED — hash chain intact</div>
+          <div><span class="dim">head=6456c71884f61538 · stop=end_turn</span></div>
+          <div class="gap"></div>
+          <div><span class="cmd">$ veritas replay .sessions/session.jsonl -C .veritas-demo</span></div>
+          <div><span class="ok">ok&nbsp;&nbsp;&nbsp;0</span> todo_write <span class="dim">recorded=</span><span class="cy">314515bed601</span></div>
+          <div><span class="ok">ok&nbsp;&nbsp;&nbsp;1</span> write_file <span class="dim">recorded=</span><span class="cy">e524c58da2f6</span></div>
+          <div><span class="ok">ok&nbsp;&nbsp;&nbsp;2</span> run_command <span class="dim">recorded=</span><span class="cy">81d0abcf6103</span></div>
+          <div class="ok">REPLAY OK — every hashed result reproduced</div>
+          <div><span class="bad">edit one logged byte → exit 1</span></div>
+          <div class="term-badge">fail closed · no API key · no network</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="section-head">
+        <div class="kicker">Why Veritas</div>
+        <h2>Transcripts ask for trust. Evidence can be re-run.</h2>
+        <p>Small enough to audit in one sitting, with the boring parts handled properly: canonical hashing, exact tool receipts, and deterministic replay through the real agent loop.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card">
+          <div class="icon" aria-hidden="true">⛓</div>
+          <h3>Tamper-evident session logs</h3>
+          <p>Every JSONL event links to the previous event's SHA-256. Change one logged byte and the chain breaks — before any tool re-executes.</p>
+        </article>
+        <article class="card">
+          <div class="icon indigo" aria-hidden="true">↻</div>
+          <h3>Byte-level offline replay</h3>
+          <p>The recorded assistant turns drive the real Agent loop again. Each fresh tool result is hashed and compared with its receipt; any difference exits non-zero.</p>
+        </article>
+        <article class="card">
+          <div class="icon" aria-hidden="true">◌</div>
+          <h3>Zero runtime dependencies</h3>
+          <p>Providers, MCP, policy, file editing, and replay all use Python's standard library. No LiteLLM, no LangChain, no transitive supply chain.</p>
+        </article>
+        <article class="card">
+          <div class="icon indigo" aria-hidden="true">✓</div>
+          <h3>Fast integrity checks</h3>
+          <p><code>veritas verify SESSION --json</code> validates the chain and reports counts, stop reason, head hash, and errors without touching a workspace.</p>
+        </article>
+        <article class="card">
+          <div class="icon" aria-hidden="true">⌘</div>
+          <h3>Real loop, real tools</h3>
+          <p>OpenAI-compatible and Anthropic providers, atomic tool-call groups, three permission modes, encoding-safe edits, and eight built-in tools.</p>
+        </article>
+        <article class="card">
+          <div class="icon indigo" aria-hidden="true">⇄</div>
+          <h3>MCP calls share the log</h3>
+          <p>A small stdlib MCP stdio client registers remote tools as <code>mcp__server__tool</code>; their receipts and hashes flow through the same evidence chain.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="quickstart">
+      <div class="section-head">
+        <div class="kicker">Quickstart</div>
+        <h2>From zero to a verified session in one minute.</h2>
+        <p>Only Python 3.10+ is required. The offline demo needs no API key, no network, and no MCP server.</p>
+      </div>
+      <div class="split">
+        <div class="code-card">
+          <div class="code-head"><span>1 · Install from source</span><button class="copy" data-copy="git clone https://github.com/CJstate/Veritas-Harness.git&#10;cd Veritas-Harness&#10;python -m pip install -e .">Copy</button></div>
+          <pre><span class="g">git clone</span> https://github.com/CJstate/Veritas-Harness.git
+<span class="g">cd</span> Veritas-Harness
+python -m pip install -e .</pre>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>2 · Record, verify, replay offline</span><button class="copy" data-copy="veritas demo --dir ./.veritas-demo --session-dir ./.sessions&#10;veritas verify .sessions/session-*.jsonl&#10;veritas replay .sessions/session-*.jsonl -C ./.veritas-demo">Copy</button></div>
+          <pre><span class="g">veritas demo</span> --dir ./.veritas-demo --session-dir ./.sessions
+<span class="g">veritas verify</span> .sessions/session-*.jsonl
+<span class="g">veritas replay</span> .sessions/session-*.jsonl -C ./.veritas-demo</pre>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>3 · Run a real task with any provider</span><button class="copy" data-copy="export DEEPSEEK_API_KEY=sk-...&#10;veritas run &quot;add a regression test for the GBK decode path&quot; --provider deepseek --session .sessions/fix-gbk.jsonl&#10;veritas verify .sessions/fix-gbk.jsonl">Copy</button></div>
+          <pre><span class="g">export</span> DEEPSEEK_API_KEY=sk-...
+<span class="g">veritas run</span> <span class="y">"add a regression test for the GBK decode path"</span> \
+  --provider deepseek --session .sessions/fix-gbk.jsonl
+<span class="g">veritas verify</span> .sessions/fix-gbk.jsonl</pre>
+        </div>
+        <div class="code-card">
+          <div class="code-head"><span>4 · Watch tampering get caught</span><button class="copy" data-copy="python demo_tamper.py">Copy</button></div>
+          <pre><span class="g">python demo_tamper.py</span>
+<span class="c"># edits one recorded tool result, leaves its hash untouched</span>
+<span class="y">[ERROR] REPLAY MISMATCH DETECTED!</span>
+<span class="c"># exits non-zero because the chain no longer verifies</span></pre>
+        </div>
+      </div>
+      <div class="chips" style="margin-top:18px">
+        <span class="chip teal">Presets: deepseek · openai · anthropic · glm · qwen · ollama</span>
+        <span class="chip">Custom OpenAI-compatible endpoint via --base-url / --model</span>
+        <span class="chip">Wheels on GitHub Releases</span>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="section-head">
+        <div class="kicker">How it works</div>
+        <h2>Two checks. One honest guarantee.</h2>
+        <p>The chain protects the log from edits; replay re-runs the deterministic tool half through the same code path.</p>
+      </div>
+      <div class="split">
+        <div class="steps">
+          <div class="step"><strong>Append every event to a hash chain</strong>Each JSONL line carries <code>seq</code>, <code>ts</code>, <code>kind</code>, <code>data</code>, <code>prev_hash</code>, and <code>hash = SHA-256(prev_hash + "\n" + canonical_json)</code>.</div>
+          <div class="step"><strong>Verify before executing anything</strong><code>veritas verify</code> and the start of <code>veritas replay</code> recompute every sequence, link, and content hash. A broken chain fails closed.</div>
+          <div class="step"><strong>Feed recorded turns through the real loop</strong>Replay pairs each assistant tool call with its recorded receipt, rebuilds the tool registry, and runs the actual <code>Agent</code> loop without a model.</div>
+          <div class="step"><strong>Compare fresh hashes to receipts</strong>Every fresh <code>sha256(content)</code> must equal the recorded value. Missing calls, changed files, or changed output return exit code <code>1</code>.</div>
+        </div>
+        <div>
+          <div class="callout" style="margin-bottom:16px">
+            <div style="font-size:20px;line-height:1.2" aria-hidden="true">⚖</div>
+            <p><strong>The honest guarantee.</strong> Replay proves the deterministic tool half of a run is reproducible and matches its receipt. The chain is unkeyed: it catches edits and corruption, not an attacker who rewrites the whole log and recomputes every hash. Use signed external storage when that threat is in scope.</p>
+          </div>
+          <div class="code-card">
+            <div class="code-head"><span>Example receipt event</span><button class="copy" data-copy='{"seq":6,"kind":"tool_result","data":{"name":"run_command","sha256":"81d0abcf6103...","ok":true}}'>Copy</button></div>
+            <pre>{
+  <span class="g">"seq"</span>: 6,
+  <span class="g">"kind"</span>: <span class="y">"tool_result"</span>,
+  <span class="g">"data"</span>: {
+    <span class="g">"name"</span>: <span class="y">"run_command"</span>,
+    <span class="g">"arguments"</span>: {<span class="g">"command"</span>: <span class="y">"python hello_veritas.py"</span>},
+    <span class="g">"sha256"</span>: <span class="y">"81d0abcf6103…"</span>,
+    <span class="g">"ok"</span>: true
+  },
+  <span class="g">"prev_hash"</span>: <span class="y">"b17e…"</span>,
+  <span class="g">"hash"</span>: <span class="y">"c93d…"</span>
+}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="docs">
+      <div class="section-head">
+        <div class="kicker">Documentation</div>
+        <h2>Read the details, audit the code.</h2>
+        <p>Every design decision is written down — including what the project deliberately does not do.</p>
+      </div>
+      <div class="links">
+        <a class="link-card" href="https://github.com/CJstate/Veritas-Harness/blob/main/docs/architecture.md" target="_blank" rel="noopener"><b>Architecture →</b><span>Module map, loop invariants, policy boundary.</span></a>
+        <a class="link-card" href="https://github.com/CJstate/Veritas-Harness/blob/main/docs/replay-format.md" target="_blank" rel="noopener"><b>Replay format &amp; threat model →</b><span>Event schema, hash formula, guarantees, limits.</span></a>
+        <a class="link-card" href="https://github.com/CJstate/Veritas-Harness/blob/main/docs/providers.md" target="_blank" rel="noopener"><b>Providers &amp; MCP →</b><span>Presets, environment variables, stdio MCP config.</span></a>
+        <a class="link-card" href="https://github.com/CJstate/Veritas-Harness/blob/main/docs/roadmap.md" target="_blank" rel="noopener"><b>Roadmap →</b><span>Keyed seals, replay bundles, MCP replay wiring.</span></a>
+        <a class="link-card" href="https://github.com/CJstate/Veritas-Harness/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener"><b>Contributing →</b><span>Offline test rules and PR checklist.</span></a>
+        <a class="link-card" href="https://github.com/CJstate/EvalGuard" target="_blank" rel="noopener"><b>EvalGuard →</b><span>Zero-dependency eval regression gate for LLM pipelines.</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>MIT © 2026 CJstate · Built from scratch with the Python standard library.</span>
+    <span><a href="https://github.com/CJstate/Veritas-Harness" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/CJstate/Veritas-Harness/releases" target="_blank" rel="noopener">Releases</a> · <a href="https://github.com/CJstate/Veritas-Harness/blob/main/LICENSE" target="_blank" rel="noopener">License</a></span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">Copied to clipboard</div>
+<script>
+  (function () {
+    var toast = document.getElementById("toast");
+    var timer;
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(timer);
+      timer = setTimeout(function () { toast.classList.remove("show"); }, 1800);
+    }
+    document.querySelectorAll(".copy").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var text = button.getAttribute("data-copy") || "";
+        function done() {
+          button.textContent = "Copied";
+          showToast("Copied to clipboard");
+          setTimeout(function () { button.textContent = "Copy"; }, 1400);
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(done).catch(function () {
+            showToast("Select the command and copy manually");
+          });
+          return;
+        }
+        var area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        try { document.execCommand("copy"); done(); }
+        catch (err) { showToast("Select the command and copy manually"); }
+        document.body.removeChild(area);
+      });
+    });
+  })();
+</script>
+</body>
+</html>

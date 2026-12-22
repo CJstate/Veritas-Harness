@@ -241,6 +241,10 @@ class Session:
 
     def verify(self) -> tuple[bool, str | None]:
         """Recompute the hash chain; return ``(ok, problem)``."""
+        if not self.events:
+            return False, "session log is empty (missing start event)"
+        if self.events[0].kind != "start":
+            return False, "event 0 is not a start event"
         prev = GENESIS
         for index, event in enumerate(self.events):
             if event.seq != index:

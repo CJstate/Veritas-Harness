@@ -9,12 +9,17 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
+    name: lint and format
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
       - run: python -m pip install --upgrade pip ruff
@@ -24,7 +29,7 @@ jobs:
         run: ruff format --check .
 
   tests:
-    name: tests (${{ matrix.os }} / ${{ matrix.python-version }})
+    name: tests (${{ matrix.os }} / Python ${{ matrix.python-version }})
     strategy:
       fail-fast: false
       matrix:
@@ -32,18 +37,18 @@ jobs:
         python-version: ["3.10", "3.11", "3.12", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python -m pip install --upgrade pip
-      - run: python -m pip install -e . pytest
+      - name: Install
+        run: python -m pip install --disable-pip-version-check -e ".[dev]"
       - name: pytest
         run: python -m pytest -q
 
   replay-guarantee:
-    # The headline claim is that a recorded session replays bit-for-bit.
-    # This job proves it on a real machine instead of asking you to trust it.
+    # The headline claim is that a recorded session verifies and replays byte-for-byte.
+    # Prove it on a real runner instead of asking people to trust the docs.
     name: replay guarantee (${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -51,34 +56,38 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: python -m pip install --upgrade pip
-      - run: python -m pip install -e .
-      - name: record a session, then replay it byte-for-byte
+      - name: Install
+        run: python -m pip install --disable-pip-version-check -e .
+      - name: Record, verify, replay, and reject tampering
         shell: bash
         run: |
           set -euo pipefail
           python -m veritas demo --dir .veritas-demo --session-dir .sessions
           session="$(ls .sessions/*.jsonl | head -n 1)"
+          python -m veritas verify "$session" --json > verify.json
+          python -c "import json; d=json.load(open('verify.json')); assert d['ok'] and d['tool_calls'] == 4, d; print('verify ok:', d['head_hash'][:16])"
           python -m veritas replay "$session" -C .veritas-demo
           python -m veritas replay "$session" --list --json > /dev/null
+          python demo_tamper.py
 
   package:
     name: build and install the wheel
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
       - run: python -m pip install --upgrade pip build
       - run: python -m build
       - run: python -m pip install dist/*.whl
-      - name: the installed console script works outside the source tree
+      - name: The installed console script works outside the source tree
         working-directory: ${{ runner.temp }}
         run: |
           veritas --version
+          veritas --help
           python -c "import veritas; print(veritas.__version__)"

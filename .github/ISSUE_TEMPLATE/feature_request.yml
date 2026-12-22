@@ -1,0 +1,54 @@
+name: Feature request
+description: Suggest a capability or improvement for Veritas-Harness.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Veritas stays deliberately small and zero-dependency. Please explain the problem first, then the smallest useful solution.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to prove, replay, or automate?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the CLI/API behavior you want and an example command if applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing workarounds or related tools you tried.
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - replay / verify
+        - session format
+        - providers
+        - MCP
+        - tools / policy
+        - docs / examples
+        - packaging / CI
+        - other
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Design constraints
+      options:
+        - label: This can be implemented without adding runtime dependencies (or I explain why a dependency is unavoidable).
+          required: false
+        - label: I am willing to open a pull request for this.
+          required: false
