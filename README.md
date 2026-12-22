@@ -222,7 +222,7 @@ python demo_tamper.py
 python -m build
 ```
 
-The tests use scripted model providers and never require network access or API keys. CI runs on Linux and Windows across Python 3.10–3.13 plus macOS on Python 3.12, records and replays a real session on every run, and builds and installs the wheel outside the source tree.
+The tests use scripted model providers and never require network access or API keys. CI runs on Linux and Windows across Python 3.10–3.13, records and replays a real session on every run, and builds and installs the wheel outside the source tree.
 
 ## License
 

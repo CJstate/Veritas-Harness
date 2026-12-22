@@ -9,7 +9,7 @@ Veritas-Harness aims to be the smallest credible answer to: *"Can I prove what t
 - `veritas verify` for fast integrity checks without tool execution.
 - `veritas run --session PATH` for predictable CI log paths.
 - Stdlib MCP stdio client whose calls share the evidence log.
-- Cross-platform CI on Linux and Windows (Python 3.10–3.13) and macOS (Python 3.12).
+- Cross-platform CI on Linux and Windows across Python 3.10–3.13.
 
 ## Next
 
